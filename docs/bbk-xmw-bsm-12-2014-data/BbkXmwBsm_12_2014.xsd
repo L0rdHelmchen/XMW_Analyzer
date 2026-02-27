@@ -1,0 +1,652 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- edited with XMLSpy v2012 rel. 2 sp1 (http://www.altova.com) by 21 users of IT (Deutsche Bundesbank Frankfurt) -->
+<!-- (c) Deutsche Bundesbank 2007, 2009, 2014 -->
+<xs:schema xmlns:bbk="http://www.bundesbank.de/xmw/2003-01-01" xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="http://www.bundesbank.de/xmw/2003-01-01" elementFormDefault="qualified" attributeFormDefault="unqualified">
+	<!--Fachverfahrenspezifische Schema-Datei Bankenstatisik-->
+	<xs:include schemaLocation="BbkXmwBasis.xsd"/>
+	<!-- Elemente der Substitutionsgruppe IDENTNR-->
+	<xs:element name="BLZ" type="bbk:zif8plus1" substitutionGroup="bbk:IDENTNR">
+		<xs:annotation>
+			<xs:documentation>Bankleitzahl (mit Prüfziffer)</xs:documentation>
+		</xs:annotation>
+	</xs:element>
+	<xs:element name="TESTLZ" substitutionGroup="bbk:IDENTNR">
+		<xs:annotation>
+			<xs:documentation>Test-Leitzahl (ohne Prüfziffer)</xs:documentation>
+		</xs:annotation>
+		<xs:simpleType>
+			<xs:restriction base="bbk:alphanum">
+				<xs:pattern value="T\d\d\d\d\d\d\d\d"/>
+			</xs:restriction>
+		</xs:simpleType>
+	</xs:element>
+	<xs:element name="RZLZ" substitutionGroup="bbk:IDENTNR">
+		<xs:annotation>
+			<xs:documentation>Leitzahl eines Rechenzentrums (ohne Prüfziffer)</xs:documentation>
+		</xs:annotation>
+		<xs:simpleType>
+			<xs:restriction base="bbk:alphanum">
+				<xs:pattern value="R\d\d\d\d\d\d\d\d"/>
+			</xs:restriction>
+		</xs:simpleType>
+	</xs:element>
+	<xs:element name="SYSNR" substitutionGroup="bbk:IDENTNR">
+		<xs:annotation>
+			<xs:documentation>Sysnummer einer Bank, fünfstellig mit führenden Nullen für Bbk-interne Zwecke</xs:documentation>
+		</xs:annotation>
+		<xs:simpleType>
+			<xs:restriction base="bbk:alphanum">
+				<xs:pattern value="\d\d\d\d\d"/>
+			</xs:restriction>
+		</xs:simpleType>
+	</xs:element>
+	<!--Datentypen-->
+	<xs:simpleType name="ausfiTyp">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="Filiale"/>
+			<xs:enumeration value="Gesamt"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="austaTyp">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="Inland"/>
+			<xs:enumeration value="Filiale"/>
+			<xs:enumeration value="Tochter"/>
+			<xs:enumeration value=""/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="bsmPosition">
+		<xs:restriction base="xs:string">
+			<xs:pattern value="Z\d\d\dS\d\d"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:attributeGroup name="fvcIdentAttribute">
+		<xs:annotation>
+			<xs:documentation>FVC-Attribute zu den FVC-Vordruckfeldern 901, 902, 903, 904, 908, 909</xs:documentation>
+		</xs:annotation>
+		<xs:attribute name="txcode" type="bbk:alphanum" use="required"/>
+		<xs:attribute name="fvcname" type="bbk:alphanum" use="required"/>
+		<xs:attribute name="fvcstrpostf" type="bbk:alphanum" use="required"/>
+		<xs:attribute name="fvcort" type="bbk:alphanum" use="required"/>
+		<xs:attribute name="fvcplz" type="bbk:alphanum" use="required"/>
+		<xs:attribute name="fvcsitzland" type="bbk:isoLand" use="required"/>
+	</xs:attributeGroup>
+	<xs:simpleType name="fvcTxFallgruppe">
+		<xs:annotation>
+			<xs:documentation>FVC-Attribut zum  Vordruckfeld O2/S1.906 (Fallgruppe)</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:integer">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="fvcTxTyp">
+		<xs:annotation>
+			<xs:documentation>FVC-Attribut Transaktionstyp</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="bbk:alphanum">
+			<xs:enumeration value="Traditionelle Verbriefung"/>
+			<xs:enumeration value="Sonstige Transaktion"/>
+			<xs:enumeration value="Synthetische Verbriefung"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="fvcCounterpart">
+		<xs:annotation>
+			<xs:documentation>FVC-Attribut zum  Vordruckfeld O1/Q1.906 (Art des Geschaeftspartners)</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="bbk:alphanum">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="formularmodus">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="Normal"/>
+			<xs:enumeration value="Bewkorr"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="pruefstatus">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="Nein"/>
+			<xs:enumeration value="Fehler"/>
+			<xs:enumeration value="Erfuellt"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:complexType name="bsmFormular" block="restriction" final="restriction">
+		<xs:sequence>
+			<xs:element ref="bbk:KOMMENTAR" minOccurs="0"/>
+			<xs:element name="FELD" nillable="false" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:simpleContent>
+						<xs:extension base="bbk:basisFeld">
+							<xs:attribute name="iso-w" type="bbk:isoWaehrung" use="optional"/>
+							<xs:attribute name="pos" type="bbk:bsmPosition" use="required"/>
+						</xs:extension>
+					</xs:simpleContent>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+		<xs:attribute name="pruefung" type="bbk:pruefstatus" use="optional"/>
+		<xs:attribute name="modus" type="bbk:formularmodus" use="optional"/>
+		<xs:attribute name="korrektur" type="bbk:jaNein" use="optional"/>
+	</xs:complexType>
+	<xs:complexType name="austaFormular" block="restriction" final="restriction">
+		<xs:sequence>
+			<xs:element ref="bbk:KOMMENTAR" minOccurs="0"/>
+			<xs:element name="FELD" nillable="false" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:simpleContent>
+						<xs:extension base="bbk:basisFeld">
+							<xs:attribute name="iso-w" type="bbk:isoWaehrung" use="required"/>
+							<xs:attribute name="iso-land" type="bbk:isoLand" use="required"/>
+							<xs:attribute name="pos" type="bbk:zif3" use="required"/>
+						</xs:extension>
+					</xs:simpleContent>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+		<xs:attribute name="pruefung" type="bbk:pruefstatus" use="optional"/>
+		<xs:attribute name="modus" type="bbk:formularmodus" use="optional"/>
+		<xs:attribute name="korrektur" type="bbk:jaNein" use="optional"/>
+	</xs:complexType>
+	<xs:complexType name="austaURFormular" block="restriction" final="restriction">
+		<xs:sequence>
+			<xs:element ref="bbk:KOMMENTAR" minOccurs="0"/>
+			<xs:element name="FELD" nillable="false" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:simpleContent>
+						<xs:extension base="bbk:basisFeld">
+							<xs:attribute name="iso-w" type="bbk:isoWaehrung" use="optional" fixed="EUR"/>
+							<xs:attribute name="iso-land" type="bbk:isoLand" use="required"/>
+							<xs:attribute name="pos" type="bbk:zif3" use="required"/>
+						</xs:extension>
+					</xs:simpleContent>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+		<xs:attribute name="pruefung" type="bbk:pruefstatus" use="optional"/>
+		<xs:attribute name="modus" type="bbk:formularmodus" use="optional"/>
+		<xs:attribute name="korrektur" type="bbk:jaNein" use="optional"/>
+	</xs:complexType>
+	<xs:complexType name="bsmFormularO1">
+		<xs:complexContent>
+			<xs:extension base="bbk:bsmFormular">
+				<xs:attribute name="fvctxtyp" type="bbk:fvcTxTyp" use="required" fixed="Sonstige Transaktion"/>
+				<xs:attribute name="bilanzrelevanz" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvcservicing" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvcoriginator" type="bbk:jaNein" use="required" fixed="ja"/>
+				<xs:attribute name="fvccounterpart" type="bbk:fvcCounterpart" use="required"/>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="bsmFormularO2">
+		<xs:complexContent>
+			<xs:extension base="bbk:bsmFormularFvc">
+				<xs:attribute name="bilanzrelevanz" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvcservicing" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvcoriginator" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="txvolexbista" type="xs:double" use="required"/>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="bsmFormularP1">
+		<xs:complexContent>
+			<xs:extension base="bbk:bsmFormularFvc">
+				<xs:attribute name="bilanzrelevanz" type="bbk:jaNein" use="required" fixed="nein"/>
+				<xs:attribute name="fvcservicing" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvcoriginator" type="bbk:jaNein" use="required" fixed="ja"/>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="bsmFormularQ1">
+		<xs:complexContent>
+			<xs:extension base="bbk:bsmFormular">
+				<xs:attribute name="fvctxtyp" type="bbk:fvcTxTyp" use="required" fixed="Sonstige Transaktion"/>
+				<xs:attribute name="bilanzrelevanz" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvcservicing" type="bbk:jaNein" use="required" fixed="ja"/>
+				<xs:attribute name="fvcoriginator" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvccounterpart" type="bbk:fvcCounterpart" use="required"/>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="bsmFormularS1">
+		<xs:complexContent>
+			<xs:extension base="bbk:bsmFormularFvc">
+				<xs:attribute name="bilanzrelevanz" type="bbk:jaNein" use="required"/>
+				<xs:attribute name="fvcservicing" type="bbk:jaNein" use="required" fixed="ja"/>
+				<xs:attribute name="fvcoriginator" type="bbk:jaNein" use="required"/>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="bsmFormularFvc">
+		<xs:complexContent>
+			<xs:extension base="bbk:bsmFormular">
+				<xs:attributeGroup ref="bbk:fvcIdentAttribute"/>
+				<xs:attribute name="fvctxtyp" type="bbk:fvcTxTyp" use="required" fixed="Traditionelle Verbriefung"/>
+				<xs:attribute name="fvctxfallgruppe" type="bbk:fvcTxFallgruppe" use="required"/>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<!--Fachverfahren AUSFI-->
+	<xs:element name="LIEFERUNG-AUSFI">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:choice maxOccurs="unbounded">
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="A1"/>
+																		<xs:enumeration value="A2"/>
+																		<xs:enumeration value="B1"/>
+																		<xs:enumeration value="B2"/>
+																		<xs:enumeration value="C1"/>
+																		<xs:enumeration value="C2"/>
+																		<xs:enumeration value="D1"/>
+																		<xs:enumeration value="D2"/>
+																		<xs:enumeration value="E1"/>
+																		<xs:enumeration value="E2"/>
+																		<xs:enumeration value="E4"/>
+																		<xs:enumeration value="F1"/>
+																		<xs:enumeration value="F2"/>
+																		<xs:enumeration value="HV"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="FORMULAR-O2" type="bbk:bsmFormularO2"/>
+											<xs:element name="FORMULAR-P1" type="bbk:bsmFormularP1"/>
+											<xs:element name="FORMULAR-S1" type="bbk:bsmFormularS1"/>
+										</xs:choice>
+										<xs:attribute name="typ" type="bbk:ausfiTyp" use="required"/>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+	<!--Fachverfahren AUSLT-->
+	<xs:element name="LIEFERUNG-AUSLT">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:sequence maxOccurs="unbounded">
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="THV"/>
+																		<xs:enumeration value="TA"/>
+																		<xs:enumeration value="TB"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+	<!-- Fachverfahren AUSTA-->
+	<xs:element name="LIEFERUNG-AUSTA">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:choice maxOccurs="unbounded">
+											<xs:element name="FORMULAR-R">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:austaFormular">
+															<xs:attribute name="seite" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="11"/>
+																		<xs:enumeration value="12"/>
+																		<xs:enumeration value="21"/>
+																		<xs:enumeration value="22"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+															<xs:attribute name="meldewaehrungEuro" type="bbk:jaNein" use="optional"/>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="FORMULAR-UR" type="bbk:austaURFormular"/>
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="FW"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+										</xs:choice>
+										<xs:attribute name="buchwaehrung" type="bbk:isoWaehrung" use="required"/>
+										<xs:attribute name="typ" type="bbk:austaTyp" use="required"/>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+	<!--Fachverfahren BAUSP-->
+	<xs:element name="LIEFERUNG-BAUSP">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:choice maxOccurs="unbounded">
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="A1"/>
+																		<xs:enumeration value="A2"/>
+																		<xs:enumeration value="A3"/>
+																		<xs:enumeration value="B1"/>
+																		<xs:enumeration value="B2"/>
+																		<xs:enumeration value="B3"/>
+																		<xs:enumeration value="B4"/>
+																		<xs:enumeration value="B5"/>
+																		<xs:enumeration value="B6"/>
+																		<xs:enumeration value="C1"/>
+																		<xs:enumeration value="C2"/>
+																		<xs:enumeration value="C3"/>
+																		<xs:enumeration value="C4"/>
+																		<xs:enumeration value="C5"/>
+																		<xs:enumeration value="D1"/>
+																		<xs:enumeration value="D2"/>
+																		<xs:enumeration value="E1"/>
+																		<xs:enumeration value="E2"/>
+																		<xs:enumeration value="E3"/>
+																		<xs:enumeration value="E4"/>
+																		<xs:enumeration value="E5"/>
+																		<xs:enumeration value="F1"/>
+																		<xs:enumeration value="F2"/>
+																		<xs:enumeration value="H"/>
+																		<xs:enumeration value="HV"/>
+																		<xs:enumeration value="J"/>
+																		<xs:enumeration value="K"/>
+																		<xs:enumeration value="I1"/>
+																		<xs:enumeration value="I2"/>
+																		<xs:enumeration value="L1"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="FORMULAR-O1" type="bbk:bsmFormularO1"/>
+											<xs:element name="FORMULAR-O2" type="bbk:bsmFormularO2"/>
+											<xs:element name="FORMULAR-P1" type="bbk:bsmFormularP1"/>
+											<xs:element name="FORMULAR-Q1" type="bbk:bsmFormularQ1"/>
+											<xs:element name="FORMULAR-S1" type="bbk:bsmFormularS1"/>
+										</xs:choice>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+	<!--Fachverfahren BISTA-->
+	<xs:element name="LIEFERUNG-BISTA">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:choice maxOccurs="unbounded">
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="A1"/>
+																		<xs:enumeration value="A2"/>
+																		<xs:enumeration value="A3"/>
+																		<xs:enumeration value="B1"/>
+																		<xs:enumeration value="B3"/>
+																		<xs:enumeration value="B4"/>
+																		<xs:enumeration value="B5"/>
+																		<xs:enumeration value="B6"/>
+																		<xs:enumeration value="B7"/>
+																		<xs:enumeration value="C1"/>
+																		<xs:enumeration value="C2"/>
+																		<xs:enumeration value="C3"/>
+																		<xs:enumeration value="C4"/>
+																		<xs:enumeration value="C5"/>
+																		<xs:enumeration value="D1"/>
+																		<xs:enumeration value="D2"/>
+																		<xs:enumeration value="E1"/>
+																		<xs:enumeration value="E2"/>
+																		<xs:enumeration value="E3"/>
+																		<xs:enumeration value="E4"/>
+																		<xs:enumeration value="E5"/>
+																		<xs:enumeration value="F1"/>
+																		<xs:enumeration value="F2"/>
+																		<xs:enumeration value="H"/>
+																		<xs:enumeration value="HV"/>
+																		<xs:enumeration value="I1"/>
+																		<xs:enumeration value="I2"/>
+																		<xs:enumeration value="L1"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="FORMULAR-O1" type="bbk:bsmFormularO1"/>
+											<xs:element name="FORMULAR-O2" type="bbk:bsmFormularO2"/>
+											<xs:element name="FORMULAR-P1" type="bbk:bsmFormularP1"/>
+											<xs:element name="FORMULAR-Q1" type="bbk:bsmFormularQ1"/>
+											<xs:element name="FORMULAR-S1" type="bbk:bsmFormularS1"/>
+										</xs:choice>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+	<!--Fachverfahren REGST-->
+	<xs:element name="LIEFERUNG-REGST">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:sequence maxOccurs="unbounded">
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="B8"/>
+																		<xs:enumeration value="C8"/>
+																		<xs:enumeration value="C9"/>
+																		<xs:enumeration value="D8"/>
+																		<xs:enumeration value="D9"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+															<xs:attribute name="bundesland" type="bbk:isoBundesland" use="required"/>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+	<!--Fachverfahren REGVJ -->
+	<xs:element name="LIEFERUNG-REGVJ">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:sequence maxOccurs="unbounded">
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="V6"/>
+																		<xs:enumeration value="V7"/>
+																		<xs:enumeration value="V8"/>
+																		<xs:enumeration value="V9"/>
+																		<xs:enumeration value="VR"/>
+																		<xs:enumeration value="VS"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+															<xs:attribute name="bundesland" type="bbk:isoBundesland" use="required"/>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+	<!-- Fachverfahren VJKRE-->
+	<xs:element name="LIEFERUNG-VJKRE">
+		<xs:complexType>
+			<xs:complexContent>
+				<xs:extension base="bbk:basisLieferung">
+					<xs:sequence>
+						<xs:element name="MELDUNG" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="bbk:terminMeldung">
+										<xs:sequence maxOccurs="unbounded">
+											<xs:element name="FORMULAR">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="bbk:bsmFormular">
+															<xs:attribute name="name" use="required">
+																<xs:simpleType>
+																	<xs:restriction base="xs:string">
+																		<xs:enumeration value="V1"/>
+																		<xs:enumeration value="V2"/>
+																		<xs:enumeration value="V3"/>
+																		<xs:enumeration value="V4"/>
+																		<xs:enumeration value="VA"/>
+																		<xs:enumeration value="VB"/>
+																	</xs:restriction>
+																</xs:simpleType>
+															</xs:attribute>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+					<xs:attribute name="bereich" type="bbk:bereich" use="required" fixed="Statistik"/>
+				</xs:extension>
+			</xs:complexContent>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>
